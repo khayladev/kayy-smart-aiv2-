@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
+<title>Kayy SMART AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#131722;--panel2:#1a2030;--line:#283044;--text:#f4f6fb;--muted:#9aa5b8;--accent:#7aa7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17233d 0,#0b0d12 48%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{max-width:850px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:18px}
+header{display:flex;align-items:center;gap:12px;padding:10px 2px 18px;border-bottom:1px solid var(--line)}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#dce8ff,#6e9cff);color:#101827;display:grid;place-items:center;font-size:24px;font-weight:900}
+h1{font-size:18px;margin:0;letter-spacing:.3px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.status{margin-left:auto;font-size:11px;color:#a9d7b5;border:1px solid #315b42;padding:6px 9px;border-radius:20px}
+.welcome{margin:26px 0 16px;padding:22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#171f30,#11151f)}
+.welcome h2{font-size:23px;margin:0 0 8px}.welcome p{margin:0;color:var(--muted);line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chip{border:1px solid var(--line);background:#151b28;color:#dce5f7;border-radius:20px;padding:8px 11px;font-size:12px}
+#chat{flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 0 18px}
+.msg{max-width:88%;padding:12px 14px;border-radius:17px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#263b61;border:1px solid #3d5d91}
+.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.pending{color:var(--muted);font-style:italic}
+.preview{max-width:190px;max-height:160px;display:block;border-radius:12px;margin-top:8px}
+.composer{position:sticky;bottom:0;background:linear-gradient(transparent,#0b0d12 20%);padding:12px 0 6px}
+.inputbox{display:flex;align-items:flex-end;gap:8px;background:#141a26;border:1px solid #34405a;border-radius:20px;padding:9px}
+textarea{flex:1;resize:none;max-height:130px;min-height:42px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:10px 4px}
+.btn{border:0;border-radius:14px;padding:11px 13px;background:#26334b;color:white;font-weight:650;cursor:pointer}
+.send{background:var(--accent);color:#081326;min-width:48px}.btn:disabled{opacity:.45}
+#file{display:none}.hint{text-align:center;color:var(--muted);font-size:11px;margin:9px 4px 0}
+#selected{font-size:12px;color:#c8d7f3;padding:5px 10px}
+.settings{margin-top:14px;border:1px solid var(--line);border-radius:16px;background:#10151f;padding:12px}
+summary{cursor:pointer;color:#c8d7f3;font-size:13px}
+.settings label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+.settings input{width:100%;background:#090d15;border:1px solid var(--line);border-radius:10px;padding:11px;color:white}
+.small{font-size:11px;color:var(--muted);line-height:1.5}
+@media(min-width:700px){.app{padding:24px}.welcome{margin-top:34px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">K</div>
+ <div><h1>KAYY SMART AI</h1><p>BY Khayla A.M</p></div>
+ <div class="status">● AI CHAT</div>
+</header>
+<section class="welcome">
+ <h2>Halo! Aku Kayy SMART AI 👋</h2>
+ <p>Aku siap membantu menjawab pertanyaan, belajar, dan memahami gambar. Tulis pesanmu untuk memulai.</p>
+ <div class="chips"><span class="chip">📚 Bantuan belajar</span><span class="chip">💡 Ide kreatif</span><span class="chip">🖼️ Tanya tentang gambar</span></div>
+</section>
+<main id="chat" aria-live="polite"></main>
+<div class="composer">
+ <div id="selected"></div>
+ <div class="inputbox">
+  <label class="btn" for="file" title="Pilih gambar">＋</label>
+  <input id="file" type="file" accept="image/jpeg,image/png,image/webp">
+  <textarea id="message" rows="1" placeholder="Tulis pesan untuk Kayy..." aria-label="Pesan"></textarea>
+  <button class="btn send" id="send">➤</button>
+ </div>
+ <div class="hint">Periksa jawaban AI sebelum digunakan. Jangan kirim data pribadi atau rahasia.</div>
+</div>
+<details class="settings">
+ <summary>Pengaturan koneksi Worker</summary>
+ <label for="endpoint">URL Worker Cloudflare (alamat yang berakhiran workers.dev)</label>
+ <input id="endpoint" type="url" placeholder="https://nama-worker.nama-akun.workers.dev">
+ <p class="small">Alamat ini disimpan di browser perangkat ini. Jangan masukkan API Key Gemini di halaman ini.</p>
+ <button class="btn" id="save" style="margin-top:8px">Simpan alamat Worker</button>
+ <p class="small" id="saveinfo"></p>
+</details>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let selectedFile=null;
+const saved=localStorage.getItem('kayy_worker_url');
+if(saved) $('endpoint').value=saved;
+$('save').addEventListener('click',()=>{
+ const v=$('endpoint').value.trim();
+ if(!/^https:\/\/[^/]+\.workers\.dev\/?$/.test(v)){ $('saveinfo').textContent='Masukkan URL HTTPS Cloudflare Workers yang benar.'; return; }
+ localStorage.setItem('kayy_worker_url',v.replace(/\/$/,''));
+ $('saveinfo').textContent='Alamat Worker tersimpan di perangkat ini.';
+});
+$('file').addEventListener('change',()=>{
+ selectedFile=$('file').files[0]||null;
+ $('selected').textContent=selectedFile?'Gambar dipilih: '+selectedFile.name:'';
+});
+function addMessage(text,who,imageUrl){
+ const el=document.createElement('div');el.className='msg '+who;el.textContent=text;
+ if(imageUrl){const img=document.createElement('img');img.src=imageUrl;img.className='preview';el.appendChild(img);}
+ $('chat').appendChild(el);el.scrollIntoView({behavior:'smooth',block:'end'});return el;
+}
+function fileToDataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
+async function send(){
+ const message=$('message').value.trim();
+ if(!message&&!selectedFile)return;
+ const endpoint=localStorage.getItem('kayy_worker_url')||$('endpoint').value.trim().replace(/\/$/,'');
+ if(!endpoint){addMessage('Atur URL Worker terlebih dahulu melalui Pengaturan koneksi Worker.','bot');return;}
+ let imageData=null;
+ if(selectedFile){imageData=await fileToDataURL(selectedFile);}
+ addMessage(message||'Tolong jelaskan gambar ini.','user',imageData);
+ $('message').value='';$('file').value='';selectedFile=null;$('selected').textContent='';
+ const pending=addMessage('Kayy sedang berpikir...','bot');pending.classList.add('pending');$('send').disabled=true;
+ try{
+  const payload={message:message||'Tolong jelaskan gambar ini.'};
+  if(imageData){payload.imageBase64=imageData;payload.mimeType=selectedFile?.type||'image/jpeg';}
+  // MIME type is captured from the selected file before the input is cleared.
+  if(imageData) payload.mimeType=imageData.match(/^data:(image\/(?:jpeg|png|webp));base64,/)?.[1]||'image/jpeg';
+  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await res.json();
+  pending.classList.remove('pending');
+  pending.textContent=data.answer||data.error||('Server merespons dengan status '+res.status);
+ }catch(e){pending.classList.remove('pending');pending.textContent='Tidak dapat terhubung ke Worker. Periksa URL Worker dan koneksi internet.';}
+ finally{$('send').disabled=false;}
+}
+$('send').addEventListener('click',send);
+$('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+</script>
+</body>
+</html>
